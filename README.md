@@ -1,4 +1,4 @@
-# Ubuntu Desktop Companion: Cyber-Pet CLI Widget
+# Ubuntu Desktop Companion: Cyber-Pet-CLI Widget
 
 An interactive, responsive terminal companion that transforms raw hardware state abstractions into context-aware ASCII art frames. Employs low-level kernel parsing via `/proc/stat` to scale system state metrics in real-time.
 
