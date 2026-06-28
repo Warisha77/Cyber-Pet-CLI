@@ -1,0 +1,8 @@
+{
+    "pet_name": "GIGI",
+    "refresh_rate_seconds": 2,
+    "thresholds": {
+        "low_load": 30.0,
+        "high_load": 75.0
+    }
+}

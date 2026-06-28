@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+import os
+import sys
+import time
+import json
+
+# Ensure script reads relative files accurately
+SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
+CONFIG_PATH = os.path.join(SCRIPT_DIR, "../config/settings.json")
+
+# Load Configuration with defensive rollbacks
+try:
+    with open(CONFIG_PATH, "r") as f:
+        config = json.load(f)
+except Exception:
+    config = {
+        "pet_name": "GIGI",
+        "refresh_rate_seconds": 2,
+        "thresholds": {"low_load": 30.0, "high_load": 75.0}
+    }
+
+PET_NAME = config["pet_name"]
+REFRESH_RATE = config["refresh_rate_seconds"]
+LOW_LIMIT = config["thresholds"]["low_load"]
+HIGH_LIMIT = config["thresholds"]["high_load"]
+
+# ==============================================================================
+# ASCII ART ANIMATION FRAMES (The States)
+# ==============================================================================
+PET_STATES = {
+    "SLEEPING": [
+        f"   ({PET_NAME} is sleeping...)\n   zZ_       \n  ( ˘🏼˘ )_  \n  (      ) \n  `------' ",
+        f"   ({PET_NAME} is sleeping...)\n   Zz_       \n  ( ˘🏼˘ )_  \n  (      ) \n  `------' "
+    ],
+    "HAPPY": [
+        f"   ({PET_NAME} is feeling good!)\n             \n  ( 👁️🏼👁️ )* \n  (  🧁  )  \n  `------' ",
+        f"   ({PET_NAME} is feeling good!)\n        * \n  ( ^🏼^ )   \n  (  🧁  )  \n  `------' "
+    ],
+    "STRESSED": [
+        f"   ({PET_NAME} IS PANICKING!)\n   💦  💦    \n  ( >🏼< )    \n  (  🔥  )   \n  `------' ",
+        f"   ({PET_NAME} IS PANICKING!)\n   ⚡  ⚡    \n  ( 👁️🏼👁️ )💢 \n  (  🔥  )   \n  `------' "
+    ]
+}
+
+# ==============================================================================
+# SYSTEM DATA METRIC COLLECTOR
+# ==============================================================================
+def get_cpu_utilization():
+    """Reads live CPU utilization directly from Ubuntu system state."""
+    try:
+        # First sample
+        with open('/proc/stat', 'r') as f:
+            fields = [float(column) for column in f.readline().strip().split()[1:]]
+        idle_time_1, total_time_1 = fields[3], sum(fields)
+        
+        time.sleep(0.2)
+        
+        # Second sample
+        with open('/proc/stat', 'r') as f:
+            fields = [float(column) for column in f.readline().strip().split()[1:]]
+        idle_time_2, total_time_2 = fields[3], sum(fields)
+        
+        idle_delta = idle_time_2 - idle_time_1
+        total_delta = total_time_2 - total_time_1
+        
+        cpu_percentage = (1.0 - idle_delta / total_delta) * 100.0
+        return round(cpu_percentage, 1)
+    except Exception:
+        return 0.0
+
+# ==============================================================================
+# ENGINE MAIN LOOP
+# ==============================================================================
+def main():
+    frame_index = 0
+    try:
+        while True:
+            cpu = get_cpu_utilization()
+            
+            # Determine state based on metrics
+            if cpu < LOW_LIMIT:
+                current_state = "SLEEPING"
+            elif cpu > HIGH_LIMIT:
+                current_state = "STRESSED"
+            else:
+                current_state = "HAPPY"
+                
+            # Fetch specific animation frame
+            frames = PET_STATES[current_state]
+            display_frame = frames[frame_index % len(frames)]
+            
+            # Clear terminal screen cleanly
+            os.system('clear')
+            
+            print("=========================================")
+            print(f"       LINUX CYBER-PET DASHBOARD        ")
+            print("=========================================")
+            print(f"\n{display_frame}\n")
+            print("=========================================")
+            print(f" CPU Load: [ {cpu}% ] | Trigger Profile: {current_state}")
+            print(" Press Ctrl+C to minimize your companion.")
+            print("=========================================")
+            
+            frame_index += 1
+            time.sleep(REFRESH_RATE)
+            
+    except KeyboardInterrupt:
+        os.system('clear')
+        print(f"\n🐾 {PET_NAME} crawled back safely into your bin folder. Goodbye!\n")
+        sys.exit(0)
+
+if __name__ == "__main__":
+    main()
